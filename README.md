@@ -23,14 +23,15 @@ endorsed by Belledonne Communications.
 
 The full list is in the git history on top of tag `6.2.5`. In short:
 
-- Bundle id `vn.tekomi.miphone`, App Group `group.vn.tekomi.miphone`, name, icon and colors.
+- Bundle id `vn.tekomi.miphone`, name, icon and colors.
 - Default configuration (`Linphone/Ressources`): domain `td1.tekomi.vn`, TCP transport,
   STUN on the PBX, push notifications allowed, chat and meetings disabled, linphone.org
   servers removed.
 - The assistant opens the SIP account login screen directly; linphone.org account creation
   is hidden.
-- The share, intents and notification-service extensions are not embedded, and Firebase
-  Crashlytics is disabled.
+- The share, intents and notification-service extensions are not embedded, so the app uses
+  a regular Linphone core in its own container instead of an App Group shared core.
+  Firebase Crashlytics is disabled.
 - Help and terms links point to Tekomi.
 
 ## Building
@@ -38,8 +39,10 @@ The full list is in the git history on top of tag `6.2.5`. In short:
 Open `LinphoneApp.xcodeproj` in Xcode 16.3 or later and build the `Linphone` scheme.
 
 Release builds go to TestFlight via [.github/workflows/testflight.yml](.github/workflows/testflight.yml).
-It uses Xcode automatic signing with an App Store Connect API key stored in the repository
-secrets `ASC_KEY_ID`, `ASC_ISSUER_ID` and `ASC_KEY_P8_BASE64`.
+The Release configuration signs manually with the App Store profile "miPhone Linphone AppStore".
+The workflow reads the distribution certificate, the profile and the App Store Connect API key
+from repository secrets (`IOS_DIST_P12_BASE64`, `IOS_DIST_P12_PASSWORD`, `IOS_PROFILE_BASE64`,
+`ASC_KEY_ID`, `ASC_ISSUER_ID`, `ASC_KEY_P8_BASE64`).
 
 ## Push notifications
 

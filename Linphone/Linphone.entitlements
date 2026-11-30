@@ -4,10 +4,6 @@
 <dict>
 	<key>aps-environment</key>
 	<string>production</string>
-	<key>com.apple.security.application-groups</key>
-	<array>
-		<string>group.vn.tekomi.miphone</string>
-	</array>
 	<key>keychain-access-groups</key>
 	<array>
 		<string>$(AppIdentifierPrefix)vn.tekomi.miphone</string>

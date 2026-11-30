@@ -83,12 +83,10 @@ class FileUtil: NSObject {
 		return documentsDirectory
 	}
 	
+	// miPhone ships no app extensions, so the core lives in the app's own container
+	// instead of an App Group container.
 	public class func sharedContainerUrl() -> URL {
-		let appGroupName = Bundle.main.object(forInfoDictionaryKey: "APP_GROUP_NAME") as? String
-		?? {
-			fatalError("APP_GROUP_NAME not defined in Info.plist")
-		}()
-		return FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: appGroupName)!
+		return URL(fileURLWithPath: NSHomeDirectory(), isDirectory: true)
 	}
 	
 	public class func ensureDirectoryExists(path: String) {

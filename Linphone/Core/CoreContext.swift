@@ -176,12 +176,12 @@ class CoreContext: ObservableObject {
 		
 		coreQueue.async {
 			LoggingService.Instance.logLevel = LogLevel.Debug
-			Factory.Instance.logCollectionPath = Factory.Instance.getDataDir(context: UnsafeMutablePointer<Int8>(mutating: (SharedMainViewModel.appGroupName as NSString).utf8String))
+			Factory.Instance.logCollectionPath = Factory.Instance.getDataDir(context: nil)
 			Factory.Instance.enableLogCollection(state: LogCollectionState.Enabled)
 
 			MDMManager.shared.loadXMLConfigFromMdm(config: AppServices.config)
 
-			self.mCore = try? Factory.Instance.createSharedCoreWithConfig(config: AppServices.config, systemContext: Unmanaged.passUnretained(coreQueue).toOpaque(), appGroupId: SharedMainViewModel.appGroupName, mainCore: true)
+			self.mCore = try? Factory.Instance.createCoreWithConfig(config: AppServices.config, systemContext: Unmanaged.passUnretained(coreQueue).toOpaque())
 
 			MDMManager.shared.applyMdmConfigToCore(core: self.mCore)
 			self.startObservingMDMConfigurationUpdates()
@@ -608,7 +608,7 @@ class CoreContext: ObservableObject {
 	}
 	
 	func copyDatabaseFileToDocumentsDirectory() {
-		if let rcDir = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: SharedMainViewModel.appGroupName)?
+		if let rcDir = Optional(FileUtil.sharedContainerUrl())?
 			.appendingPathComponent("Library/Application Support/linphone") {
 			let rcFileUrl = rcDir.appendingPathComponent("linphone.db")
 			let directory = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first
@@ -694,13 +694,10 @@ enum AppServices {
 
 		setupConfigIfNeeded()
 
-		_config = Config.newForSharedCore(
-			appGroupId: Bundle.main.object(forInfoDictionaryKey: "APP_GROUP_NAME") as? String
-			?? {
-				fatalError("APP_GROUP_NAME not defined in Info.plist")
-			}(),
-			configFilename: "linphonerc",
-			factoryConfigFilename: FileUtil.bundleFilePath("linphonerc-factory")
+		let rcPath = FileUtil.sharedContainerUrl().appendingPathComponent("Library/Preferences/linphone/linphonerc").path
+		_config = try? Factory.Instance.createConfigWithFactory(
+			path: rcPath,
+			factoryPath: FileUtil.bundleFilePath("linphonerc-factory")
 		)
 
 		return _config
@@ -715,7 +712,7 @@ enum AppServices {
 	
 	static func setupConfigIfNeeded() {
 		Log.info("Checking if linphonerc file exists already. If not, creating one as a copy of linphonerc-default")
-		if let rcDir = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: SharedMainViewModel.appGroupName)?
+		if let rcDir = Optional(FileUtil.sharedContainerUrl())?
 			.appendingPathComponent("Library/Preferences/linphone") {
 			let rcFileUrl = rcDir.appendingPathComponent("linphonerc")
 			if !FileManager.default.fileExists(atPath: rcFileUrl.path) {
@@ -735,7 +732,7 @@ enum AppServices {
 	}
 	
 	static func resetConfig() {
-		if let rcDir = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: SharedMainViewModel.appGroupName)?
+		if let rcDir = Optional(FileUtil.sharedContainerUrl())?
 			.appendingPathComponent("Library/Preferences/linphone") {
 			let rcFileUrl = rcDir.appendingPathComponent("linphonerc")
 			do {

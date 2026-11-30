@@ -245,7 +245,7 @@ struct DebugFragment: View {
 	
 	func showConfigFile() {
 		Log.info("[DebugFragment][showConfigFile] Dumping & displaying Core's config")
-		if let rcDir = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: SharedMainViewModel.appGroupName)?
+		if let rcDir = Optional(FileUtil.sharedContainerUrl())?
 			.appendingPathComponent("Library/Preferences/linphone") {
 			let rcFileUrl = rcDir.appendingPathComponent("linphonerc")
 			if FileManager.default.fileExists(atPath: rcFileUrl.path) {
