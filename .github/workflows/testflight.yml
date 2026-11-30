@@ -26,10 +26,14 @@ jobs:
           xcodebuild -version
 
       - name: Install App Store Connect API key
+        env:
+          ASC_KEY_P8_BASE64: ${{ secrets.ASC_KEY_P8_BASE64 }}
         run: |
           mkdir -p "$RUNNER_TEMP/asc"
-          printf '%s' "${{ secrets.ASC_KEY_P8 }}" > "$RUNNER_TEMP/asc/AuthKey_${ASC_KEY_ID}.p8"
-          echo "ASC_KEY_PATH=$RUNNER_TEMP/asc/AuthKey_${ASC_KEY_ID}.p8" >> "$GITHUB_ENV"
+          KEY="$RUNNER_TEMP/asc/AuthKey_${ASC_KEY_ID}.p8"
+          echo "$ASC_KEY_P8_BASE64" | base64 --decode > "$KEY"
+          openssl pkey -in "$KEY" -noout && echo "API key OK ($ASC_KEY_ID)"
+          echo "ASC_KEY_PATH=$KEY" >> "$GITHUB_ENV"
 
       - name: Archive
         run: |

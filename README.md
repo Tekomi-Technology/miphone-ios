@@ -39,7 +39,7 @@ Open `LinphoneApp.xcodeproj` in Xcode 16.3 or later and build the `Linphone` sch
 
 Release builds go to TestFlight via [.github/workflows/testflight.yml](.github/workflows/testflight.yml).
 It uses Xcode automatic signing with an App Store Connect API key stored in the repository
-secrets `ASC_KEY_ID`, `ASC_ISSUER_ID` and `ASC_KEY_P8`.
+secrets `ASC_KEY_ID`, `ASC_ISSUER_ID` and `ASC_KEY_P8_BASE64`.
 
 ## Push notifications
 
