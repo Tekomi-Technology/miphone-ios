@@ -667,9 +667,6 @@ class CoreContext: ObservableObject {
 	func runMigration600() {
 		self.mCore.config!.setBool(section: "sip", key: "auto_answer_replacing_calls", value: false)
 		self.mCore.config!.setBool(section: "sip", key: "deliver_imdn", value: false)
-		self.mCore.config!.setString(section: "misc", key: "log_collection_upload_server_url", value: "https://files.linphone.org:443/http-file-transfer-server/hft.php")
-		self.mCore.config!.setString(section: "misc", key: "file_transfer_server_url", value: "https://files.linphone.org:443/http-file-transfer-server/hft.php")
-		self.mCore.config!.setString(section: "misc", key: "version_check_url_root", value: "https://download.linphone.org/releases")
 		
 		self.mCore.imdnToEverybodyThreshold = 1
 		self.imdnToEverybodyThreshold = self.mCore.imdnToEverybodyThreshold == 1

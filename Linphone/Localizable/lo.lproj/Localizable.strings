@@ -609,12 +609,12 @@
 "New message" = "ຂໍ້ຄວາມໃໝ່";
 "web_platform_forgotten_password_url" = "https://subscribe.linphone.org/";
 "web_platform_register_email_url" = "https://subscribe.linphone.org/register/email";
-"website_contact_url" = "https://linphone.org/contact";
-"website_download_url" = "https://linphone.org/linphone-softphone";
+"website_contact_url" = "https://policy.tekomi.vn/miphone/support";
+"website_download_url" = "https://github.com/Tekomi-Technology/miphone-ios";
 "website_open_source_licences_usage_url" = "https://wiki.linphone.org/xwiki/wiki/public/view/Linphone/Third%20party%20components%20/";
-"website_user_guide_url" = "https://linphone.org/en/docs/";
-"website_privacy_policy_url" = "https://linphone.org/en/privacy-policy";
-"website_terms_and_conditions_url" = "https://www.linphone.org/en/terms-of-use";
+"website_user_guide_url" = "https://github.com/Tekomi-Technology/miphone-ios#readme";
+"website_privacy_policy_url" = "https://policy.tekomi.vn/miphone/privacy";
+"website_terms_and_conditions_url" = "https://policy.tekomi.vn/miphone/terms";
 "website_translate_weblate_url" = "https://weblate.linphone.org/";
 "welcome_carousel_skip" = "ຂ້າມ";
 "welcome_page_1_message" = "ແອັບຯສື່ສານທີ່ **ປອດໄພ**, **ໂອເພນຊອດ** ແລະ ມາຈາກ **ຝຣັ່ງ**.";

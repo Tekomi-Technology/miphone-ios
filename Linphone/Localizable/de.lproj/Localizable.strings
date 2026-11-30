@@ -515,7 +515,7 @@
 "assistant_web_platform_link" = "";
 "conversation_end_to_end_encrypted_bottom_sheet_link" = "https://linphone.org/en/features/#security";
 "sip.linphone.org" = "sip.linphone.org";
-"website_contact_url" = "";
+"website_contact_url" = "https://policy.tekomi.vn/miphone/support";
 "web_platform_forgotten_password_url" = "";
 "contact_details_no_device_found" = "Kein Gerät gefunden…";
 "dialog_understood" = "Verstanden";

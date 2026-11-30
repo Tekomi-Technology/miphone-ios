@@ -2,7 +2,7 @@
 ## Start of default rc
 
 [sip]
-contact="Linphone iPhone" <sip:linphone.iphone@unknown-host>
+contact="miPhone" <sip:miphone@unknown-host>
 use_info=0
 use_ipv6=1
 keepalive_period=30000
@@ -13,7 +13,6 @@ media_encryption=none
 update_presence_model_timestamp_before_publish_expires_refresh=1
 use_rfc2833=1
 use_info=1
-rls_uri=sips:rls@sip.linphone.org
 
 [net]
 #Because dynamic bitrate adaption can increase bitrate, we must allow "no limit"
@@ -27,6 +26,8 @@ automatically_initiate=0
 automatically_accept_direction=2 #receive only
 
 [app]
+default_domain=td1.tekomi.vn
+team_id=4PZ462R73Y
 tunnel=disabled
 auto_download_incoming_voice_recordings=1
 auto_download_incoming_icalendars=1
@@ -36,9 +37,9 @@ host=
 port=443
 
 [misc]
-log_collection_upload_server_url=https://files.linphone.org/http-file-transfer-server/hft.php
-file_transfer_server_url=https://files.linphone.org/http-file-transfer-server/hft.php
-version_check_url_root=https://download.linphone.org/releases
+log_collection_upload_server_url=
+file_transfer_server_url=
+version_check_url_root=
 max_calls=10
 history_max_size=100
 conference_layout=1
@@ -54,6 +55,8 @@ return_empty_friends=1
 imdn_to_everybody_threshold=1
 
 [ui]
-contacts_filter=sip.linphone.org
+contacts_filter=td1.tekomi.vn
+disable_chat_feature=1
+disable_meetings_feature=1
 
 ## End of default rc

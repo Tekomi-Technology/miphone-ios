@@ -412,8 +412,8 @@
 "settings_calls_calibrate_echo_canceller_done" = "%@ мс";
 "welcome_page_1_message" = "**Захищений**, **з відкритим вихідним кодом** та **французький** застосунок для спілкування.";
 "help_dialog_update_available_message" = "Доступна нова версія %@. Бажаєте оновити?";
-"website_user_guide_url" = "https://linphone.org/en/docs/";
-"website_privacy_policy_url" = "https://linphone.org/en/privacy-policy";
+"website_user_guide_url" = "https://github.com/Tekomi-Technology/miphone-ios#readme";
+"website_privacy_policy_url" = "https://policy.tekomi.vn/miphone/privacy";
 "welcome_page_3_message" = "**Безкоштовний** застосунок з відкритим кодом з **2001 року**.";
 "welcome_page_subtitle" = "в %@";
 "Chiffrement de bout en bout de tous vos échanges, grâce au mode default vos communications sont à l’abri des regards." = "Наскрізне шифрування всіх ваших повідомлень, завдяки режиму за замовчуванням ваші повідомлення захищені від сторонніх очей.";
@@ -493,8 +493,8 @@
 "username_error" = "Помилка в імені користувача";
 "web_platform_forgotten_password_url" = "https://subscribe.linphone.org/";
 "web_platform_register_email_url" = "https://subscribe.linphone.org/register/email";
-"website_contact_url" = "https://linphone.org/contact";
-"website_download_url" = "https://linphone.org/linphone-softphone";
+"website_contact_url" = "https://policy.tekomi.vn/miphone/support";
+"website_download_url" = "https://github.com/Tekomi-Technology/miphone-ios";
 "website_open_source_licences_usage_url" = "https://wiki.linphone.org/xwiki/wiki/public/view/Linphone/Third%20party%20components%20/";
 "website_translate_weblate_url" = "https://weblate.linphone.org/";
 "Default mode" = "Режим за замовчуванням";
@@ -510,7 +510,7 @@
 "history_title" = "Історія дзвінків";
 "IM_MSG" = "Ви отримали повідомлення";
 "Interoperable" = "Сумісний";
-"website_terms_and_conditions_url" = "https://www.linphone.org/en/terms-of-use";
+"website_terms_and_conditions_url" = "https://policy.tekomi.vn/miphone/terms";
 "welcome_carousel_skip" = "Пропустити";
 "welcome_page_2_message" = "Ваше спілкування убезпечене завдяки нашому **наскрізному шифруванню**.";
 "You will change this mode later" = "Ви зміните цей режим пізніше";

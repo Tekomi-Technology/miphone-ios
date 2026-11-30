@@ -38,6 +38,11 @@ struct LoginFragment: View {
 	
 	@State private var isLinkSIPActive = false
 	@State private var isLinkREGActive = false
+	@State private var openedSipLogin = false
+
+	// miPhone only uses accounts on the Tekomi PBX: no linphone.org account creation,
+	// and the SIP account form is opened right away.
+	static let hideAccountCreation = true
 	
 	@State var isShowHelpFragment = false
 	
@@ -61,8 +66,8 @@ struct LoginFragment: View {
 					}
 					
 					if self.isShowPopup {
-						let generalTerms = String(format: "[%@](%@)", String(localized: "assistant_dialog_general_terms_label"), "https://www.linphone.org/en/terms-of-use/")
-						let privacyPolicy = String(format: "[%@](%@)", String(localized: "assistant_dialog_privacy_policy_label"), "https://linphone.org/en/privacy-policy")
+						let generalTerms = String(format: "[%@](%@)", String(localized: "assistant_dialog_general_terms_label"), "https://policy.tekomi.vn/miphone/terms")
+						let privacyPolicy = String(format: "[%@](%@)", String(localized: "assistant_dialog_privacy_policy_label"), "https://policy.tekomi.vn/miphone/privacy")
 						let splitMsg = String(localized: "assistant_dialog_general_terms_and_privacy_policy_message").components(separatedBy: "%@")
 						if splitMsg.count == 3 { // We expect form of  STRING %A STRING %@ STRING
 							let contentPopup1 = Text(.init(splitMsg[0]))
@@ -122,6 +127,17 @@ struct LoginFragment: View {
 			.navigationBarHidden(true)
 			.edgesIgnoringSafeArea(.bottom)
 			.edgesIgnoringSafeArea(.horizontal)
+			.onAppear {
+				if !openedSipLogin {
+					openedSipLogin = true
+					linkActive = "SIP"
+					if SharedMainViewModel.shared.generalTermsAccepted {
+						isLinkSIPActive = true
+					} else {
+						isShowPopup = true
+					}
+				}
+			}
 		}
 		.navigationViewStyle(StackNavigationViewStyle())
 	}
@@ -310,7 +326,7 @@ struct LoginFragment: View {
 				.padding(.bottom)
 				
 				NavigationLink(isActive: $isLinkSIPActive, destination: {
-					ThirdPartySipAccountWarningFragment(accountLoginViewModel: accountLoginViewModel)
+					ThirdPartySipAccountLoginFragment(accountLoginViewModel: accountLoginViewModel)
 				}, label: {
 					Text("assistant_login_third_party_sip_account")
 						.default_text_style_orange_600(styleSize: 20)
@@ -346,6 +362,7 @@ struct LoginFragment: View {
 			
 			Spacer()
 			
+			if !Self.hideAccountCreation {
 			HStack(alignment: .center) {
 				
 				Spacer()
@@ -381,6 +398,7 @@ struct LoginFragment: View {
 				Spacer()
 			}
 			.padding(.bottom)
+			}
 			
 			Image("mountain2")
 				.resizable()
