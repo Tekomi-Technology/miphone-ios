@@ -154,7 +154,8 @@ class AccountLoginViewModel: ObservableObject {
 				let pushEnvironment = ""
 #endif
 				accountParams.pushNotificationConfig?.provider = "apns" + pushEnvironment
-				
+				accountParams.pushNotificationConfig?.teamId = CoreContext.apnsTeamId(config: core.config)
+
 				self.mCoreDelegate = CoreDelegateStub(onAccountRegistrationStateChanged: { (core: Core, account: Account, state: RegistrationState, message: String) in
 					guard account.params?.identityAddress?.weakEqual(address2: identity) == true else { return }
 
@@ -198,8 +199,8 @@ class AccountLoginViewModel: ObservableObject {
 				core.defaultAccount = account
 				
 				DispatchQueue.main.async {
-					self.domain = "sip.linphone.org"
-					self.transportType = "TLS"
+					self.domain = CoreContext.tekomiDomain
+					self.transportType = "TCP"
 					self.authId = ""
 					self.outboundProxy = ""
 				}

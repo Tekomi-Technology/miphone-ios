@@ -34,6 +34,14 @@ import Firebase
 class CoreContext: ObservableObject {
     
     static let shared = CoreContext()
+
+	static let tekomiDomain = "td1.tekomi.vn"
+
+	/// Apple team id used in the pn-param push contact parameter ("<team>.<bundle>.voip&remote").
+	static func apnsTeamId(config: Config?) -> String {
+		let fromConfig = config?.getString(section: "app", key: "team_id", defaultString: "") ?? ""
+		return fromConfig.isEmpty ? "4PZ462R73Y" : fromConfig
+	}
     
 	var pipViewModel = PIPViewModel()
 	
@@ -193,7 +201,10 @@ class CoreContext: ObservableObject {
 			
 			self.mCore.callkitEnabled = true
 			self.mCore.pushNotificationEnabled = true
-			
+			// The SDK falls back to the placeholder team id "ABCD1234" in pn-param; the
+			// Tekomi push gateway needs the real one to address APNs.
+			self.mCore.pushNotificationConfig?.teamId = CoreContext.apnsTeamId(config: self.mCore.config)
+
 			let appGitVersion = AppGitInfo.commit
 			let appGitBranch = AppGitInfo.branch
 			let appGitTag = AppGitInfo.tag
@@ -306,15 +317,39 @@ class CoreContext: ObservableObject {
 						}
 					}
 
+					let teamId = CoreContext.apnsTeamId(config: core.config)
 					for account in core.accountList {
-						if account.params?.pushNotificationConfig?.provider != ("apns" + pushEnvironment) {
-							let newParams = account.params?.clone()
-							
-							Log.info("Account \(String(describing: newParams?.identityAddress?.asStringUriOnly())) - updating apple push provider from \(String(describing: newParams?.pushNotificationConfig?.provider)) to apns\(pushEnvironment)")
-							newParams?.pushNotificationConfig?.provider = "apns" + pushEnvironment
-							
-							account.params = newParams
+						guard let params = account.params else { continue }
+						let wrongProvider = params.pushNotificationConfig?.provider != ("apns" + pushEnvironment)
+						let wrongTeam = params.pushNotificationConfig?.teamId != teamId
+						// Accounts on the Tekomi PBX must use TCP: large INVITEs over UDP get fragmented and lost.
+						let tekomiUdp = params.serverAddress?.domain == CoreContext.tekomiDomain && params.serverAddress?.transport == .Udp
+						guard wrongProvider || wrongTeam || tekomiUdp, let newParams = params.clone() else { continue }
+
+						let id = String(describing: newParams.identityAddress?.asStringUriOnly())
+						if wrongProvider {
+							Log.info("Account \(id) - updating apple push provider from \(String(describing: newParams.pushNotificationConfig?.provider)) to apns\(pushEnvironment)")
+							newParams.pushNotificationConfig?.provider = "apns" + pushEnvironment
 						}
+						if wrongTeam {
+							Log.info("Account \(id) - updating push team id to \(teamId); pn-param will be regenerated")
+							newParams.pushNotificationConfig?.teamId = teamId
+							newParams.pushNotificationConfig?.param = ""
+						}
+						if tekomiUdp {
+							Log.info("Account \(id) - switching transport from UDP to TCP")
+							if let server = newParams.serverAddress?.clone() {
+								try? server.setTransport(newValue: .Tcp)
+								try? newParams.setServeraddress(newValue: server)
+							}
+							let routes = newParams.routesAddresses.map { route -> Address in
+								let copy = route.clone() ?? route
+								try? copy.setTransport(newValue: .Tcp)
+								return copy
+							}
+							try? newParams.setRoutesaddresses(newValue: routes)
+						}
+						account.params = newParams
 					}
 					
 					let pendingActions = self.actionsToPerformOnCoreQueueWhenCoreIsStarted
