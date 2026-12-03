@@ -1,0 +1,7 @@
+// miPhone vpn: tls + WireGuard Packet Tunnel (MiPhoneTunnel/). Separate App Store app.
+MIPHONE_VARIANT = vpn
+SWIFT_ACTIVE_COMPILATION_CONDITIONS = $(inherited) MIPHONE_TLS MIPHONE_VPN
+PRODUCT_BUNDLE_IDENTIFIER = vn.tekomi.miphone.vpn
+INFOPLIST_KEY_CFBundleDisplayName = miPhone VPN
+CODE_SIGN_ENTITLEMENTS = Linphone/Linphone-vpn.entitlements
+PROVISIONING_PROFILE_SPECIFIER[sdk=iphoneos*] = miPhone VPN AppStore

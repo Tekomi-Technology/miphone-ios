@@ -1,0 +1,198 @@
+name: Variants (std / tls / vpn)
+
+# Builds the three miPhone variants on the `variants` branch. Never runs on main, so the
+# main -> TestFlight workflow (testflight.yml) is unaffected.
+# Upload to TestFlight only when asked: manual dispatch with `upload` = tls | vpn | both, or a pushed
+# head commit whose message contains "[upload tls]", "[upload vpn]" or "[upload both]".
+
+on:
+  push:
+    branches: [variants]
+  workflow_dispatch:
+    inputs:
+      upload:
+        description: "Upload to TestFlight"
+        type: choice
+        options: [none, tls, vpn, both]
+        default: none
+
+concurrency:
+  group: variants-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: macos-latest
+    timeout-minutes: 150
+    strategy:
+      fail-fast: false
+      matrix:
+        variant: [std, tls, vpn]
+    env:
+      VARIANT: ${{ matrix.variant }}
+      ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+      ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+      UPLOAD: ${{ github.event.inputs.upload || (contains(github.event.head_commit.message, '[upload both]') && 'both') || (contains(github.event.head_commit.message, '[upload tls]') && 'tls') || (contains(github.event.head_commit.message, '[upload vpn]') && 'vpn') || 'none' }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Select newest Xcode
+        run: |
+          XCODE=$(ls -d /Applications/Xcode_*.app | sort -V | tail -1)
+          sudo xcode-select -s "$XCODE"
+          xcodebuild -version
+
+      - name: Build number
+        run: |
+          # tls shares the App Store app with std (main): use "<last main build>.<run>" so that
+          # the next main build (100 + run) is still higher.
+          MAIN_RUN=$(gh run list -R "$GITHUB_REPOSITORY" --workflow testflight.yml --branch main --limit 1 --json number -q '.[0].number' || echo 0)
+          echo "BUILD_NUMBER=$((100 + ${MAIN_RUN:-0})).${GITHUB_RUN_NUMBER}" >> "$GITHUB_ENV"
+
+      - name: Install App Store Connect API key
+        env:
+          ASC_KEY_P8_BASE64: ${{ secrets.ASC_KEY_P8_BASE64 }}
+        run: |
+          mkdir -p "$HOME/private_keys"
+          echo "$ASC_KEY_P8_BASE64" | base64 --decode > "$HOME/private_keys/AuthKey_${ASC_KEY_ID}.p8"
+
+      - name: Install signing certificate and profiles
+        if: matrix.variant != 'std'
+        env:
+          IOS_DIST_P12_BASE64: ${{ secrets.IOS_DIST_P12_BASE64 }}
+          IOS_DIST_P12_PASSWORD: ${{ secrets.IOS_DIST_P12_PASSWORD }}
+        run: |
+          KEYCHAIN="$RUNNER_TEMP/signing.keychain-db"
+          KEYCHAIN_PASSWORD=$(uuidgen)
+          echo "$IOS_DIST_P12_BASE64" | base64 --decode > "$RUNNER_TEMP/dist.p12"
+          security create-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN"
+          security set-keychain-settings -lut 21600 "$KEYCHAIN"
+          security unlock-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN"
+          security import "$RUNNER_TEMP/dist.p12" -P "$IOS_DIST_P12_PASSWORD" -A -t cert -f pkcs12 -k "$KEYCHAIN"
+          security set-key-partition-list -S apple-tool:,apple: -k "$KEYCHAIN_PASSWORD" "$KEYCHAIN" >/dev/null
+          security list-keychains -d user -s "$KEYCHAIN" $(security list-keychains -d user | tr -d '"')
+          rm "$RUNNER_TEMP/dist.p12"
+          PROFILES="$HOME/Library/MobileDevice/Provisioning Profiles"
+          mkdir -p "$PROFILES"
+          if [ "$VARIANT" = vpn ]; then
+            NAMES=("miPhone VPN AppStore" "miPhone VPN Tunnel AppStore")
+          else
+            NAMES=("miPhone Linphone AppStore")
+          fi
+          for NAME in "${NAMES[@]}"; do
+            node scripts/asc.js profile-content "$NAME" > "$RUNNER_TEMP/p.mobileprovision"
+            UUID=$(security cms -D -i "$RUNNER_TEMP/p.mobileprovision" | plutil -extract UUID raw -)
+            cp "$RUNNER_TEMP/p.mobileprovision" "$PROFILES/$UUID.mobileprovision"
+            echo "Installed profile '$NAME' $UUID"
+          done
+
+      - name: Compile std (no signing)
+        if: matrix.variant == 'std'
+        run: |
+          set -o pipefail
+          xcodebuild build \
+            -project LinphoneApp.xcodeproj -scheme Linphone -configuration Release \
+            -destination 'generic/platform=iOS' -xcconfig Variants/std.xcconfig \
+            CODE_SIGNING_ALLOWED=NO 2>&1 | tee "$RUNNER_TEMP/build.log" | grep -E "error:|BUILD (SUCCEEDED|FAILED)"
+
+      - name: Archive app
+        if: matrix.variant != 'std'
+        run: |
+          set -o pipefail
+          xcodebuild archive \
+            -project LinphoneApp.xcodeproj -scheme Linphone -configuration Release \
+            -destination 'generic/platform=iOS' -xcconfig "Variants/$VARIANT.xcconfig" \
+            -archivePath "$RUNNER_TEMP/miPhone.xcarchive" \
+            CURRENT_PROJECT_VERSION="$BUILD_NUMBER" \
+            2>&1 | tee "$RUNNER_TEMP/build.log" | grep -E "error:|ARCHIVE (SUCCEEDED|FAILED)" || true
+          test -d "$RUNNER_TEMP/miPhone.xcarchive/Products/Applications"
+
+      - name: Check that std/tls contain nothing VPN-related
+        if: matrix.variant == 'tls'
+        run: |
+          APP=$(ls -d "$RUNNER_TEMP"/miPhone.xcarchive/Products/Applications/*.app)
+          ! ls "$APP/PlugIns" 2>/dev/null | grep -i tunnel
+          ! codesign -d --entitlements - "$APP" 2>/dev/null | grep -i networkextension
+          ! nm -gU "$APP/$(basename "$APP" .app)" 2>/dev/null | grep -i -E "NETunnelProvider|MiPhoneVPN"
+          echo "tls build: no Network Extension, entitlement or VPN symbols"
+
+      - name: Build Packet Tunnel extension (vpn)
+        if: matrix.variant == 'vpn'
+        run: |
+          brew install xcodegen
+          GO=$(which go || true)
+          if [ -z "$GO" ]; then brew install go; GO=$(which go); fi
+          sudo ln -sf "$GO" /usr/local/bin/go
+          go version
+          cd MiPhoneTunnel && xcodegen generate && cd ..
+          set -o pipefail
+          xcodebuild build \
+            -project MiPhoneTunnel/MiPhoneTunnel.xcodeproj -scheme PacketTunnel -configuration Release \
+            -destination 'generic/platform=iOS' -derivedDataPath "$RUNNER_TEMP/tunnel" \
+            CURRENT_PROJECT_VERSION="$BUILD_NUMBER" \
+            2>&1 | tee "$RUNNER_TEMP/tunnel.log" | grep -E "error:|BUILD (SUCCEEDED|FAILED)" || true
+          APPEX=$(find "$RUNNER_TEMP/tunnel/Build/Products" -name PacketTunnel.appex -maxdepth 3 | head -1)
+          test -n "$APPEX"
+          APP=$(ls -d "$RUNNER_TEMP"/miPhone.xcarchive/Products/Applications/*.app)
+          mkdir -p "$APP/PlugIns"
+          cp -R "$APPEX" "$APP/PlugIns/"
+          codesign -d --entitlements - "$APP/PlugIns/PacketTunnel.appex"
+
+      - name: Export IPA
+        if: matrix.variant != 'std'
+        run: |
+          if [ "$VARIANT" = vpn ]; then
+            PROFILES_XML="<key>vn.tekomi.miphone.vpn</key><string>miPhone VPN AppStore</string><key>vn.tekomi.miphone.vpn.tunnel</key><string>miPhone VPN Tunnel AppStore</string>"
+          else
+            PROFILES_XML="<key>vn.tekomi.miphone</key><string>miPhone Linphone AppStore</string>"
+          fi
+          cat > "$RUNNER_TEMP/ExportOptions.plist" <<PLIST
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0">
+          <dict>
+            <key>method</key><string>app-store-connect</string>
+            <key>destination</key><string>export</string>
+            <key>teamID</key><string>4PZ462R73Y</string>
+            <key>signingStyle</key><string>manual</string>
+            <key>signingCertificate</key><string>iPhone Distribution</string>
+            <key>provisioningProfiles</key>
+            <dict>${PROFILES_XML}</dict>
+            <key>uploadSymbols</key><true/>
+            <key>manageAppVersionAndBuildNumber</key><false/>
+          </dict>
+          </plist>
+          PLIST
+          xcodebuild -exportArchive \
+            -archivePath "$RUNNER_TEMP/miPhone.xcarchive" \
+            -exportOptionsPlist "$RUNNER_TEMP/ExportOptions.plist" \
+            -exportPath "$RUNNER_TEMP/export"
+          ls -la "$RUNNER_TEMP/export"
+          cd "$RUNNER_TEMP/export" && unzip -q -o *.ipa -d ipa
+          for B in $(find ipa/Payload -name "*.app" -o -name "*.appex"); do
+            echo "== $B"; codesign -d --entitlements - "$B" 2>/dev/null | grep -E "application-identifier|networkextension|packet-tunnel" -A1 || true
+          done
+
+      - name: Upload to TestFlight
+        if: matrix.variant != 'std' && (env.UPLOAD == matrix.variant || env.UPLOAD == 'both')
+        run: |
+          IPA=$(ls "$RUNNER_TEMP"/export/*.ipa | head -1)
+          xcrun altool --upload-app -f "$IPA" -t ios --apiKey "$ASC_KEY_ID" --apiIssuer "$ASC_ISSUER_ID"
+          echo "Uploaded $VARIANT build $BUILD_NUMBER"
+
+      - name: Keep logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: logs-${{ matrix.variant }}
+          path: |
+            ${{ runner.temp }}/build.log
+            ${{ runner.temp }}/tunnel.log
+          if-no-files-found: ignore
+
+      - name: Clean up signing material
+        if: always()
+        run: |
+          security delete-keychain "$RUNNER_TEMP/signing.keychain-db" || true
+          rm -rf "$HOME/private_keys"

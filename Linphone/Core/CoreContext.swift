@@ -323,7 +323,8 @@ class CoreContext: ObservableObject {
 						let wrongProvider = params.pushNotificationConfig?.provider != ("apns" + pushEnvironment)
 						let wrongTeam = params.pushNotificationConfig?.teamId != teamId
 						// Accounts on the Tekomi PBX must use TCP: large INVITEs over UDP get fragmented and lost.
-						let tekomiUdp = params.serverAddress?.domain == CoreContext.tekomiDomain && params.serverAddress?.transport == .Udp
+						// (tls/vpn variants move them to TLS in MiPhoneVariant.onCoreStarted instead.)
+						let tekomiUdp = !MiPhoneVariant.secureSip && params.serverAddress?.domain == CoreContext.tekomiDomain && params.serverAddress?.transport == .Udp
 						guard wrongProvider || wrongTeam || tekomiUdp, let newParams = params.clone() else { continue }
 
 						let id = String(describing: newParams.identityAddress?.asStringUriOnly())
@@ -352,6 +353,8 @@ class CoreContext: ObservableObject {
 						account.params = newParams
 					}
 					
+					MiPhoneVariant.onCoreStarted(core: core)
+
 					let pendingActions = self.actionsToPerformOnCoreQueueWhenCoreIsStarted
 					self.actionsToPerformOnCoreQueueWhenCoreIsStarted.removeAll()
 					pendingActions.forEach { $0(core) }
@@ -558,6 +561,7 @@ class CoreContext: ObservableObject {
 			
 			self.mCore.autoIterateEnabled = true
 			
+			MiPhoneVariant.beforeCoreStart(core: self.mCore)
 			try? self.mCore.start()
 		}
 	}
@@ -572,6 +576,7 @@ class CoreContext: ObservableObject {
 		coreQueue.async {
 			Log.info("[onEnterForegroundOrBackground] Entering foreground")
 
+			MiPhoneVariant.beforeCoreStart(core: self.mCore)
 			try? self.mCore.start()
 			AppServices.corePreferences.reloadFromConfig()
 		}

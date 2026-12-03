@@ -6,3 +6,5 @@ Pods/
 .DS_Store
 build
 Linphone.xcodeproj/xcuserdata
+# XcodeGen output (generated in CI)
+MiPhoneTunnel/MiPhoneTunnel.xcodeproj/

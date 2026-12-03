@@ -50,3 +50,8 @@ The app registers with RFC 8599 parameters in its Contact header
 (`pn-provider=apns`, `pn-prid=<voip token>:voip&<remote token>:remote`,
 `pn-param=<team>.<bundle>.voip&remote`). The PBX push gateway sends an APNs VoIP push
 to wake the app before ringing it.
+
+## Build variants
+
+`std` (current behaviour), `tls` (SIP over TLS + mandatory SRTP) and `vpn` (tls + WireGuard Packet
+Tunnel, separate app). See [VARIANTS.md](VARIANTS.md) and [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

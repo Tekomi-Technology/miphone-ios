@@ -7,6 +7,8 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		047B21A0DCC3E9CD6CD7C1FA /* MiPhoneVPN.swift in Sources */ = {isa = PBXBuildFile; fileRef = 59D9CC7AE8AA39ED908F4A27 /* MiPhoneVPN.swift */; };
+		8F427C13A239CDEBDC6C3027 /* MiPhoneVariant.swift in Sources */ = {isa = PBXBuildFile; fileRef = 101C053E221C70AFD56C63F3 /* MiPhoneVariant.swift */; };
 		660AAF7F2B839272004C0FA6 /* msgNotificationService.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 660AAF7B2B839271004C0FA6 /* msgNotificationService.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		6613A0AE2BAEB7DF008923A4 /* MeetingFragment.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6613A0AD2BAEB7DF008923A4 /* MeetingFragment.swift */; };
 		6613A0B42BAEBE3F008923A4 /* MeetingViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6613A0B32BAEBE3F008923A4 /* MeetingViewModel.swift */; };
@@ -287,6 +289,8 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		59D9CC7AE8AA39ED908F4A27 /* MiPhoneVPN.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MiPhoneVPN.swift; sourceTree = "<group>"; };
+		101C053E221C70AFD56C63F3 /* MiPhoneVariant.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MiPhoneVariant.swift; sourceTree = "<group>"; };
 		660AAF7B2B839271004C0FA6 /* msgNotificationService.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = msgNotificationService.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		660AAF842B8392E0004C0FA6 /* msgNotificationService.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = msgNotificationService.entitlements; sourceTree = "<group>"; };
 		6613A0AD2BAEB7DF008923A4 /* MeetingFragment.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MeetingFragment.swift; sourceTree = "<group>"; };
@@ -853,6 +857,8 @@
 			isa = PBXGroup;
 			children = (
 				D756C8162D352C5600A58F2F /* CorePreferences.swift */,
+				101C053E221C70AFD56C63F3 /* MiPhoneVariant.swift */,
+				59D9CC7AE8AA39ED908F4A27 /* MiPhoneVPN.swift */,
 				D719ABC82ABC6FD700B41C10 /* CoreContext.swift */,
 				66C491FA2B24D32600CEA16D /* CoreExtension.swift */,
 			);
@@ -1628,6 +1634,8 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				047B21A0DCC3E9CD6CD7C1FA /* MiPhoneVPN.swift in Sources */,
+				8F427C13A239CDEBDC6C3027 /* MiPhoneVariant.swift in Sources */,
 				D7C3650E2AF15BF200FE6142 /* PhotoPicker.swift in Sources */,
 				D795F57E2EC5F9500022C17D /* RecordingsListFragment.swift in Sources */,
 				D7BC10D92F4EF65900F09BDA /* AudioMode.swift in Sources */,

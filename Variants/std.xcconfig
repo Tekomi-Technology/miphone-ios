@@ -1,0 +1,2 @@
+// miPhone std: the original build (UDP/TCP, no VPN). Same as building without -xcconfig.
+MIPHONE_VARIANT = std

@@ -124,7 +124,7 @@ struct ThirdPartySipAccountLoginFragment: View {
 						.onTapGesture {
 							withAnimation {
 								accountLoginViewModel.domain = "td1.tekomi.vn"
-								accountLoginViewModel.transportType = "TCP"
+								accountLoginViewModel.transportType = MiPhoneVariant.defaultTransport
 								dismiss()
 							}
 						}

@@ -28,7 +28,7 @@ class AccountLoginViewModel: ObservableObject {
 	@Published var passwd: String = ""
 	@Published var domain: String = "td1.tekomi.vn"
 	@Published var displayName: String = ""
-	@Published var transportType: String = "TCP"
+	@Published var transportType: String = MiPhoneVariant.defaultTransport
 	@Published var authId: String = ""
 	@Published var sipProxyUrl: String = ""
 	@Published var outboundProxy: String = ""
@@ -200,7 +200,7 @@ class AccountLoginViewModel: ObservableObject {
 				
 				DispatchQueue.main.async {
 					self.domain = CoreContext.tekomiDomain
-					self.transportType = "TCP"
+					self.transportType = MiPhoneVariant.defaultTransport
 					self.authId = ""
 					self.outboundProxy = ""
 				}
