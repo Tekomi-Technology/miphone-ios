@@ -9,4 +9,9 @@ git clone --quiet --depth 1 --branch "$TAG" https://git.zx2c4.com/wireguard-appl
 sed -i.bak -e 's/swift-tools-version:5.3/swift-tools-version:5.9/' \
   -e 's/\.macOS(\.v12)/.macOS("13.0")/' -e 's/\.iOS(\.v15)/.iOS("15.0")/' "$DEST/Package.swift"
 rm "$DEST/Package.swift.bak"
+# WireGuardKitC.h uses u_int32_t/u_char/u_int16_t without including <sys/types.h>; explicit Clang
+# modules in current Xcode reject that.
+HDR="$DEST/Sources/WireGuardKitC/WireGuardKitC.h"
+{ head -2 "$HDR"; printf '\n#include <sys/types.h>\n#include <stdint.h>\n'; tail -n +3 "$HDR"; } > "$HDR.new" && mv "$HDR.new" "$HDR"
+head -8 "$HDR"
 grep -n -A3 "platforms" "$DEST/Package.swift"

@@ -138,6 +138,7 @@ jobs:
             -project MiPhoneTunnel/MiPhoneTunnel.xcodeproj -scheme PacketTunnel -configuration Release \
             -destination 'generic/platform=iOS' -derivedDataPath "$RUNNER_TEMP/tunnel" \
             CURRENT_PROJECT_VERSION="$BUILD_NUMBER" \
+            SWIFT_ENABLE_EXPLICIT_MODULES=NO _EXPERIMENTAL_SWIFT_EXPLICIT_MODULES=NO \
             2>&1 | tee "$RUNNER_TEMP/tunnel.log" | grep -E "error:|BUILD (SUCCEEDED|FAILED)" || true
           APPEX=$(find "$RUNNER_TEMP/tunnel/Build/Products" -name PacketTunnel.appex -maxdepth 3 | head -1)
           test -n "$APPEX"
