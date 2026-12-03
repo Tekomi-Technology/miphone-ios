@@ -8,3 +8,4 @@ build
 Linphone.xcodeproj/xcuserdata
 # XcodeGen output (generated in CI)
 MiPhoneTunnel/MiPhoneTunnel.xcodeproj/
+MiPhoneTunnel/wireguard-apple/

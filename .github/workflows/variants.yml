@@ -117,14 +117,21 @@ jobs:
           ! nm -gU "$APP/$(basename "$APP" .app)" 2>/dev/null | grep -i -E "NETunnelProvider|MiPhoneVPN"
           echo "tls build: no Network Extension, entitlement or VPN symbols"
 
+      - name: Set up Go for wireguard-go (vpn)
+        if: matrix.variant == 'vpn'
+        uses: actions/setup-go@v5
+        with:
+          # wireguard-apple 1.0.16-27 patches the Go runtime (goruntime-*.diff) of this era
+          go-version: '1.20.14'
+          cache: false
+
       - name: Build Packet Tunnel extension (vpn)
         if: matrix.variant == 'vpn'
         run: |
           brew install xcodegen
-          GO=$(which go || true)
-          if [ -z "$GO" ]; then brew install go; GO=$(which go); fi
-          sudo ln -sf "$GO" /usr/local/bin/go
+          sudo ln -sf "$(which go)" /usr/local/bin/go
           go version
+          scripts/prepare-wireguard.sh
           cd MiPhoneTunnel && xcodegen generate && cd ..
           set -o pipefail
           xcodebuild build \

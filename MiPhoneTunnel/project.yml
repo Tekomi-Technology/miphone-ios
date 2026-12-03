@@ -7,9 +7,10 @@ options:
   deploymentTarget:
     iOS: "15.0"
 packages:
+  # Local checkout of wireguard-apple 1.0.16-27, cloned and patched by CI (scripts/prepare-wireguard.sh):
+  # its Package.swift platform enums (.v12/.v15) are rejected by current SwiftPM.
   WireGuardKit:
-    url: https://git.zx2c4.com/wireguard-apple
-    exactVersion: 1.0.16-27
+    path: wireguard-apple
 settings:
   base:
     DEVELOPMENT_TEAM: 4PZ462R73Y
@@ -44,6 +45,6 @@ targets:
         script: |
           set -e
           export PATH="$PATH:/usr/local/bin:/opt/homebrew/bin:$HOME/go/bin"
-          WG_GO="${BUILD_DIR%Build/*}SourcePackages/checkouts/wireguard-apple/Sources/WireGuardKitGo"
+          WG_GO="$SRCROOT/wireguard-apple/Sources/WireGuardKitGo"
           echo "wireguard-go bridge in $WG_GO"
           /usr/bin/make -C "$WG_GO" build
