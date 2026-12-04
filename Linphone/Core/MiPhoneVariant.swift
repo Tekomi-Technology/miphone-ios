@@ -41,6 +41,7 @@ enum MiPhoneVariant {
 	/// Called on the Core queue when the Core is On, before accounts are used.
 	static func onCoreStarted(core: Core) {
 		guard secureSip else { return }
+		applySecureCoreSettings(core: core)
 #if MIPHONE_VPN
 		MiPhoneVPN.shared.applySipRoute(core: core)
 #endif
@@ -50,8 +51,16 @@ enum MiPhoneVariant {
 	static func applySecureCoreSettings(core: Core) {
 		try? core.setMediaencryption(newValue: .SRTP)
 		core.mediaEncryptionMandatory = true
-		core.verifyServerCertificates(yesno: true)
-		core.verifyServerCn(yesno: true)
+		// Write the TLS verification flags to the config: calling core.verifyServerCertificates()
+		// on a stopped Core (iOS enters foreground after core.stop()) dereferences a null Sal and
+		// crashes. liblinphone reads these keys when the Core starts.
+		core.config?.setInt(section: "sip", key: "verify_server_certs", value: 1)
+		core.config?.setInt(section: "sip", key: "verify_server_cn", value: 1)
+		// Core is running: also apply to the live Sal.
+		if core.globalState == .On {
+			core.verifyServerCertificates(yesno: true)
+			core.verifyServerCn(yesno: true)
+		}
 		Log.info("[miPhone] \(name): SRTP mandatory, server certificate verification on")
 	}
 
