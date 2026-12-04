@@ -4,6 +4,7 @@
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
 
+import SwiftUI
 import linphonesw
 import Foundation
 
@@ -78,5 +79,18 @@ enum MiPhoneVariant {
 			account.params = newParams
 			Log.info("[miPhone] Account \(params.identityAddress?.asStringUriOnly() ?? "") moved to TLS: \(newServer.asStringUriOnly())")
 		}
+	}
+}
+
+
+extension View {
+	/// vpn variant: adds a VPN button (top right) usable before login. No-op for std / tls.
+	@ViewBuilder
+	func miPhoneVpnEntry() -> some View {
+#if MIPHONE_VPN
+		self.overlay(alignment: .top) { MiPhoneVPNEntryButton() }
+#else
+		self
+#endif
 	}
 }

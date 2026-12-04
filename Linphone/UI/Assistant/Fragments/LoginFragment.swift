@@ -125,6 +125,7 @@ struct LoginFragment: View {
 			}
 			.navigationTitle("")
 			.navigationBarHidden(true)
+			.miPhoneVpnEntry()
 			.edgesIgnoringSafeArea(.bottom)
 			.edgesIgnoringSafeArea(.horizontal)
 			.onAppear {

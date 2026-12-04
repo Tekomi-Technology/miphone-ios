@@ -39,6 +39,7 @@ struct WelcomeView: View {
 			}
 			.navigationTitle("")
    			.navigationBarHidden(true)
+   			.miPhoneVpnEntry()
 			.edgesIgnoringSafeArea(.bottom)
 			.edgesIgnoringSafeArea(.horizontal)
 		}

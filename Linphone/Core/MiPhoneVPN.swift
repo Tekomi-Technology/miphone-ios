@@ -589,4 +589,33 @@ struct MiPhoneVPNView: View {
 	}
 }
 
+// MARK: - Entry point before login
+
+/// Floating "VPN" button shown on the welcome / login screens so the tunnel can be enrolled
+/// before any SIP account exists (the side menu only exists after login).
+struct MiPhoneVPNEntryButton: View {
+	@State private var show = false
+	@ObservedObject private var vpn = MiPhoneVPN.shared
+
+	var body: some View {
+		Button {
+			show = true
+		} label: {
+			Label("VPN", systemImage: "lock.shield")
+				.font(.system(size: 15, weight: .semibold))
+				.foregroundColor(.primary)
+				.padding(.horizontal, 14)
+				.padding(.vertical, 8)
+				.background(.thinMaterial)
+				.clipShape(Capsule())
+				.overlay(Capsule().stroke(Color.gray.opacity(0.4), lineWidth: 1))
+		}
+		.padding(.top, 8)
+		.padding(.trailing, 16)
+		.sheet(isPresented: $show) {
+			MiPhoneVPNView()
+		}
+	}
+}
+
 #endif
