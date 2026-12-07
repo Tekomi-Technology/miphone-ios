@@ -98,7 +98,10 @@ enum MiPhoneVPNEnroll {
 			case "vpn_disabled_for_tenant": return "công ty bạn chưa bật VPN"
 			case "vpn_quota_reached": return "đã đủ số thiết bị VPN, liên hệ quản trị viên"
 			case "rate_limited": return "thử quá nhiều lần, đợi một phút"
-			default: return "\(code) (HTTP \(status))"
+			default:
+				if status == 429 { return "thử quá nhiều lần, đợi một phút rồi thử lại" }
+				if status == 410 { return "mã đã hết hạn hoặc đã dùng, hãy tạo mã mới" }
+				return "\(code) (HTTP \(status))"
 			}
 		}
 	}
@@ -279,6 +282,7 @@ final class MiPhoneVPN: ObservableObject {
 	}
 
 	func removeProfile() {
+		if MiPhoneVariant.mode == .vpn { MiPhoneVariant.setMode(.tls) }
 		setEnabled(false)
 		manager?.removeFromPreferences { _ in }
 		manager = nil
@@ -338,7 +342,7 @@ final class MiPhoneVPN: ObservableObject {
 
 	/// Core queue, before Core.start(): if the VPN is enabled, start the tunnel and wait (max 4 s) for it.
 	func ensureUpBeforeRegister() {
-		guard enabled, profile != nil else { return }
+		guard MiPhoneVariant.mode == .vpn, enabled, profile != nil else { return }
 		if statusSnapshot == .connected { return }
 		let loaded = DispatchSemaphore(value: 0)
 		DispatchQueue.main.async {
@@ -363,7 +367,7 @@ final class MiPhoneVPN: ObservableObject {
 	/// (liblinphone sends REGISTER to the server address only). Tunnel down: saved public settings are restored.
 	func applySipRoute(core: Core) {
 		guard let config = core.config else { return }
-		let up = profile != nil && statusSnapshot == .connected
+		let up = MiPhoneVariant.mode == .vpn && profile != nil && statusSnapshot == .connected
 		let domains: Set<String> = [CoreContext.tekomiDomain, profile?.sipDomain ?? CoreContext.tekomiDomain]
 		var changed = false
 		for account in core.accountList {
@@ -476,7 +480,7 @@ struct MiPhoneVPNView: View {
 	@State private var busy = false
 	@State private var message: String?
 	@State private var showScanner = false
-	@State private var enabled = MiPhoneVPN.shared.enabled
+	@State private var enabled = MiPhoneVariant.mode == .vpn
 
 	private var statusText: String {
 		switch vpn.status {
@@ -495,8 +499,8 @@ struct MiPhoneVPNView: View {
 					if let profile = vpn.profile {
 						Text("Endpoint: \(profile.endpoint)\nIP: \(profile.address)\nRoutes: \(profile.allowedIPs)\nSIP: \(profile.sipHost) (\(profile.sipTransport))")
 							.font(.footnote)
-						Toggle("Kết nối tổng đài qua VPN", isOn: $enabled)
-							.onChange(of: enabled) { value in vpn.setEnabled(value) }
+						Toggle("Dùng chế độ VPN", isOn: $enabled)
+							.onChange(of: enabled) { value in MiPhoneVariant.setMode(value ? .vpn : .tls) }
 					} else {
 						Text("Chưa có cấu hình VPN. Quét mã QR trên web tổng đài hoặc nhập mã kích hoạt.")
 							.font(.footnote)
@@ -585,35 +589,6 @@ struct MiPhoneVPNView: View {
 			message = "Đã nhập cấu hình"
 		} catch {
 			message = "Cấu hình không hợp lệ: \(error.localizedDescription)"
-		}
-	}
-}
-
-// MARK: - Entry point before login
-
-/// Floating "VPN" button shown on the welcome / login screens so the tunnel can be enrolled
-/// before any SIP account exists (the side menu only exists after login).
-struct MiPhoneVPNEntryButton: View {
-	@State private var show = false
-	@ObservedObject private var vpn = MiPhoneVPN.shared
-
-	var body: some View {
-		Button {
-			show = true
-		} label: {
-			Label("VPN", systemImage: "lock.shield")
-				.font(.system(size: 15, weight: .semibold))
-				.foregroundColor(.primary)
-				.padding(.horizontal, 14)
-				.padding(.vertical, 8)
-				.background(.thinMaterial)
-				.clipShape(Capsule())
-				.overlay(Capsule().stroke(Color.gray.opacity(0.4), lineWidth: 1))
-		}
-		.padding(.top, 8)
-		.padding(.trailing, 16)
-		.sheet(isPresented: $show) {
-			MiPhoneVPNView()
 		}
 	}
 }

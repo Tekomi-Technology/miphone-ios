@@ -34,9 +34,7 @@ struct SideMenu: View {
 	@Binding var isShowSettingsFragment: Bool
 	@Binding var isShowRecordingsListFragment: Bool
 	@Binding var isShowHelpFragment: Bool
-#if MIPHONE_VPN
-	@State private var isShowVpnFragment = false
-#endif
+	@State private var isShowConnectionFragment = false
 	@State private var showHelp = false
 	
 	var body: some View {
@@ -143,18 +141,16 @@ struct SideMenu: View {
 						}
 						
 
-#if MIPHONE_VPN
-						SideMenuEntry(
+SideMenuEntry(
 							iconName: "lock-simple",
-							title: "VPN"
+							title: "Kết nối"
 						).onTapGesture {
 							self.menuClose()
-							isShowVpnFragment = true
+							isShowConnectionFragment = true
 						}
-						.sheet(isPresented: $isShowVpnFragment) {
-							MiPhoneVPNView()
+						.sheet(isPresented: $isShowConnectionFragment) {
+							MiPhoneConnectionView()
 						}
-#endif
 						
 						if !AppServices.corePreferences.disableCallRecordings {
 							SideMenuEntry(

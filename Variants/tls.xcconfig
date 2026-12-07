@@ -1,3 +1,4 @@
-// miPhone tls: SIP over TLS 5061 + mandatory SRTP. Same bundle id / App Store app as std. No VPN code.
+// miPhone (App Store app vn.tekomi.miphone): since the "2 apps" merge, std and tls are ONE build with a
+// runtime switch (Thường / TLS) in the "Kết nối" screen. This file is kept so the CI "tls" job still
+// builds + uploads that app; it intentionally sets no compilation condition (no VPN code).
 MIPHONE_VARIANT = tls
-SWIFT_ACTIVE_COMPILATION_CONDITIONS = $(inherited) MIPHONE_TLS

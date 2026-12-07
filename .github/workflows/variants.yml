@@ -1,4 +1,4 @@
-name: Variants (std / tls / vpn)
+name: Variants (miPhone [std|tls job] / miPhone VPN)
 
 # Builds the three miPhone variants on the `variants` branch. Never runs on main, so the
 # main -> TestFlight workflow (testflight.yml) is unaffected.

@@ -1,2 +1,2 @@
-// miPhone std: the original build (UDP/TCP, no VPN). Same as building without -xcconfig.
+// miPhone (no VPN): modes Thường / TLS are chosen at runtime. Same as building without -xcconfig.
 MIPHONE_VARIANT = std
