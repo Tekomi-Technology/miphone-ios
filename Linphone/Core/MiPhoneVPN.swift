@@ -235,6 +235,43 @@ final class MiPhoneVPN: ObservableObject {
 	private var manager: NETunnelProviderManager?
 	private var observer: NSObjectProtocol?
 
+	/// True only when the WireGuard handshake with the PBX completed recently (a "connected" NEVPNStatus is not enough).
+	private var tunnelHealthy = false
+
+	/// Asks the Packet Tunnel for its runtime state and checks last_handshake_time_sec (< 3 min old).
+	private func probeHandshake(_ done: @escaping (Bool) -> Void) {
+		guard let session = manager?.connection as? NETunnelProviderSession, statusSnapshot == .connected else { done(false); return }
+		do {
+			try session.sendProviderMessage(Data([1])) { data in
+				guard let data = data, let text = String(data: data, encoding: .utf8) else { done(false); return }
+				var best: Int64 = 0
+				for line in text.split(separator: "\n") where line.hasPrefix("last_handshake_time_sec=") {
+					best = max(best, Int64(line.dropFirst("last_handshake_time_sec=".count)) ?? 0)
+				}
+				let age = Int64(Date().timeIntervalSince1970) - best
+				Log.info("[miPhone VPN] handshake probe: last_handshake_time_sec=\(best) age=\(best > 0 ? age : -1)s")
+				done(best > 0 && age < 180)
+			}
+		} catch {
+			Log.error("[miPhone VPN] handshake probe failed: \(error)")
+			done(false)
+		}
+	}
+
+	/// After the tunnel reports connected, keep probing (every 3 s) until the handshake is real; then switch the SIP route.
+	private func refreshHealth(attempts: Int) {
+		probeHandshake { healthy in
+			if healthy != self.tunnelHealthy {
+				self.tunnelHealthy = healthy
+				Log.info("[miPhone VPN] tunnel healthy=\(healthy)")
+				CoreContext.shared.doOnCoreQueue { core in self.applySipRoute(core: core) }
+			}
+			if !healthy && attempts > 0 && self.statusSnapshot == .connected {
+				DispatchQueue.main.asyncAfter(deadline: .now() + 3) { self.refreshHealth(attempts: attempts - 1) }
+			}
+		}
+	}
+
 	private init() {
 		if let data = UserDefaults.standard.data(forKey: Self.profileKey) {
 			profile = try? JSONDecoder().decode(MiPhoneVPNProfile.self, from: data)
@@ -256,7 +293,9 @@ final class MiPhoneVPN: ObservableObject {
 		statusSnapshot = newStatus
 		if changed {
 			Log.info("[miPhone VPN] Tunnel status \(newStatus.rawValue)")
+			if newStatus != .connected { tunnelHealthy = false }
 			CoreContext.shared.doOnCoreQueue { core in self.applySipRoute(core: core) }
+			if newStatus == .connected { DispatchQueue.main.async { self.refreshHealth(attempts: 10) } }
 		}
 	}
 
@@ -361,13 +400,25 @@ final class MiPhoneVPN: ObservableObject {
 			usleep(100_000)
 		}
 		Log.info("[miPhone VPN] Before Core start: tunnel status \(statusSnapshot.rawValue)")
+		// A connected NEVPNStatus can still be a dead tunnel (no handshake): wait briefly for a real one.
+		var healthy = false
+		let probeEnd = Date().addingTimeInterval(3)
+		while statusSnapshot == .connected && Date() < probeEnd && !healthy {
+			let sem = DispatchSemaphore(value: 0)
+			DispatchQueue.main.async { self.probeHandshake { ok in healthy = ok; sem.signal() } }
+			_ = sem.wait(timeout: .now() + 1)
+			if !healthy { usleep(500_000) }
+		}
+		tunnelHealthy = healthy
+		Log.info("[miPhone VPN] Before Core start: tunnel healthy=\(healthy)")
+		if statusSnapshot == .connected && !healthy { DispatchQueue.main.async { self.refreshHealth(attempts: 10) } }
 	}
 
 	/// Tunnel up: Tekomi accounts (and the enrolled domain) use sip:<sip_host>;transport=<t> as server AND route
 	/// (liblinphone sends REGISTER to the server address only). Tunnel down: saved public settings are restored.
 	func applySipRoute(core: Core) {
 		guard let config = core.config else { return }
-		let up = MiPhoneVariant.mode == .vpn && profile != nil && statusSnapshot == .connected
+		let up = MiPhoneVariant.mode == .vpn && profile != nil && statusSnapshot == .connected && tunnelHealthy
 		let domains: Set<String> = [CoreContext.tekomiDomain, profile?.sipDomain ?? CoreContext.tekomiDomain]
 		var changed = false
 		for account in core.accountList {

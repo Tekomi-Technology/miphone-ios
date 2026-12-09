@@ -35,6 +35,14 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
 		adapter.stop { _ in completionHandler() }
 	}
 
+	/// The app asks for the WireGuard runtime state (UAPI text, includes last_handshake_time_sec) to know whether the
+	/// tunnel really reaches the PBX; NEVPNStatus alone says "connected" even when the handshake never completes.
+	override func handleAppMessage(_ messageData: Data, completionHandler: ((Data?) -> Void)? = nil) {
+		adapter.getRuntimeConfiguration { settings in
+			completionHandler?(settings?.data(using: .utf8))
+		}
+	}
+
 	private func makeConfiguration() throws -> TunnelConfiguration {
 		guard let proto = protocolConfiguration as? NETunnelProviderProtocol,
 			  let config = proto.providerConfiguration else { throw TunnelError.missingConfiguration("providerConfiguration") }
