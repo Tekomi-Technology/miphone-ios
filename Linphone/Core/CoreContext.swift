@@ -482,7 +482,7 @@ class CoreContext: ObservableObject {
 					// miPhone diagnostics: record WHY (reason, server, transport, network) and ship the debug logs to our server.
 					let p = account.params
 					Log.error("[miPhone-diag] registration FAILED message=[\(message)] server=[\(p?.serverAddress?.asStringUriOnly() ?? "nil")] transport=[\(String(describing: p?.transport))] identity=[\(p?.identityAddress?.asStringUriOnly() ?? "nil")] expires=[\(p?.expires ?? -1)] networkConnected=[\(self.networkStatusIsConnected)]")
-					self.autoUploadLogsOnFailure(core: core)
+					// Release builds never upload logs on their own (privacy): only the user's "Share logs" does.
 				default:
 					break
 				}
