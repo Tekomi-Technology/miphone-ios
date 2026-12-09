@@ -192,6 +192,7 @@ class CoreContext: ObservableObject {
 			self.mCore = try? Factory.Instance.createCoreWithConfig(config: AppServices.config, systemContext: Unmanaged.passUnretained(coreQueue).toOpaque())
 
 			MDMManager.shared.applyMdmConfigToCore(core: self.mCore)
+			if (self.mCore.logCollectionUploadServerUrl ?? "").isEmpty { self.mCore.logCollectionUploadServerUrl = CoreContext.diagLogServerUrl }
 			self.startObservingMDMConfigurationUpdates()
 
 			// Contacts without any SIP address or phone number must still be
@@ -478,6 +479,10 @@ class CoreContext: ObservableObject {
 					Log.info("[CoreContext][onAccountRegistrationStateChanged] Account \(account.displayName()) registration was cleared.")
 				case .Failed:
 					Log.error("[CoreContext][onAccountRegistrationStateChanged] Account \(account.displayName()) registration failed.")
+					// miPhone diagnostics: record WHY (reason, server, transport, network) and ship the debug logs to our server.
+					let p = account.params
+					Log.error("[miPhone-diag] registration FAILED message=[\(message)] server=[\(p?.serverAddress?.asStringUriOnly() ?? "nil")] transport=[\(String(describing: p?.transport))] identity=[\(p?.identityAddress?.asStringUriOnly() ?? "nil")] expires=[\(p?.expires ?? -1)] networkConnected=[\(self.networkStatusIsConnected)]")
+					self.autoUploadLogsOnFailure(core: core)
 				default:
 					break
 				}
@@ -801,3 +806,21 @@ enum AppServices {
 // swiftlint:enable line_length
 // swiftlint:enable cyclomatic_complexity
 // swiftlint:enable identifier_name
+
+
+// MARK: - miPhone diagnostics
+extension CoreContext {
+	private static var lastAutoLogUpload = Date.distantPast
+	static let diagLogServerUrl = "https://td1.tekomi.vn/applogs/miphone"
+
+	/// Upload the debug log collection to the PBX log receiver when a registration fails (at most once every 5 minutes).
+	func autoUploadLogsOnFailure(core: Core) {
+		guard Date().timeIntervalSince(CoreContext.lastAutoLogUpload) > 300 else { return }
+		CoreContext.lastAutoLogUpload = Date()
+		if (core.logCollectionUploadServerUrl ?? "").isEmpty {
+			core.logCollectionUploadServerUrl = CoreContext.diagLogServerUrl
+		}
+		Log.info("[miPhone-diag] uploading debug logs to \(core.logCollectionUploadServerUrl ?? "")")
+		core.uploadLogCollection()
+	}
+}
