@@ -93,6 +93,7 @@ class Log: LoggingServiceDelegate {
 	
 	private func output(_ message: String, _ level: Int, _ domain: String = Bundle.main.bundleIdentifier!) {
 		let log = "[\(domain)][\(levelToStrings[level] ?? "Unkown")] \(message)\n"
+		appendDiag(log)
 		if #available(iOS 10.0, *) {
 			os_log("%{public}@", type: levelToOSleLogLevel[level] ?? .info, log)
 		} else {
@@ -105,6 +106,48 @@ class Log: LoggingServiceDelegate {
 #endif
 	}
 		
+	// MARK: - miPhone diagnostics: own rolling log file (the SDK log collection upload was sending empty bodies)
+	private let diagQueue = DispatchQueue(label: "vn.tekomi.miphone.diaglog")
+	static let diagFileURL: URL = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0].appendingPathComponent("miphone-diag.log")
+
+	private func appendDiag(_ text: String) {
+		diagQueue.async {
+			let url = Log.diagFileURL
+			let stamp = ISO8601DateFormatter().string(from: Date())
+			guard let data = "\(stamp) \(text)".data(using: .utf8) else { return }
+			if !FileManager.default.fileExists(atPath: url.path) {
+				FileManager.default.createFile(atPath: url.path, contents: nil)
+			}
+			if let h = try? FileHandle(forWritingTo: url) {
+				h.seekToEndOfFile()
+				h.write(data)
+				let size = h.offsetInFile
+				h.closeFile()
+				if size > 3_000_000, let all = try? Data(contentsOf: url) {
+					try? all.suffix(1_500_000).write(to: url)
+				}
+			}
+		}
+	}
+
+	/// POST the rolling diagnostic log to the PBX log receiver.
+	public class func uploadDiagLogs(reason: String) {
+		instance.diagQueue.async {
+			guard let body = try? Data(contentsOf: Log.diagFileURL), !body.isEmpty,
+				  let url = URL(string: "https://td1.tekomi.vn/applogs/miphone") else { return }
+			let info = Bundle.main.infoDictionary
+			let header = "# miPhone diag upload reason=\(reason) bundle=\(Bundle.main.bundleIdentifier ?? "") version=\(info?["CFBundleShortVersionString"] ?? "")(\(info?["CFBundleVersion"] ?? "")) ios=\(UIDevice.current.systemVersion)\n"
+			var req = URLRequest(url: url)
+			req.httpMethod = "POST"
+			req.setValue("text/plain; charset=utf-8", forHTTPHeaderField: "Content-Type")
+			var payload = Data(header.utf8)
+			payload.append(body)
+			URLSession.shared.uploadTask(with: req, from: payload) { _, resp, err in
+				instance.service.message(message: "[miPhone-diag] log upload finished status=\((resp as? HTTPURLResponse)?.statusCode ?? -1) err=\(err?.localizedDescription ?? "none")")
+			}.resume()
+		}
+	}
+
 	func onLogMessageWritten(logService: LoggingService, domain: String, level: LogLevel, message: String) {
 		output(message, level.rawValue, domain)
 	}

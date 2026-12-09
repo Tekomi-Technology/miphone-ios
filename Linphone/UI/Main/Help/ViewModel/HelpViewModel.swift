@@ -128,6 +128,7 @@ class HelpViewModel: ObservableObject {
 	func shareLogs() {
 		CoreContext.shared.doOnCoreQueue { core in
 			Log.info("\(self.TAG) Uploading debug logs for sharing")
+			Log.uploadDiagLogs(reason: "manual-share")
 			core.uploadLogCollection()
 			DispatchQueue.main.async {
 				self.logsUploadInProgress = true

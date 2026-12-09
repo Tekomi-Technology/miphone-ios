@@ -820,7 +820,7 @@ extension CoreContext {
 		if (core.logCollectionUploadServerUrl ?? "").isEmpty {
 			core.logCollectionUploadServerUrl = CoreContext.diagLogServerUrl
 		}
-		Log.info("[miPhone-diag] uploading debug logs to \(core.logCollectionUploadServerUrl ?? "")")
-		core.uploadLogCollection()
+		Log.info("[miPhone-diag] uploading diagnostic log (registration failure)")
+		Log.uploadDiagLogs(reason: "registration-failed")
 	}
 }
